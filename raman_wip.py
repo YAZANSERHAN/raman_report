@@ -1146,7 +1146,7 @@ def overview_page(pdf, wip, inv, outdir):
         hh = hw / 1.4
         ax.set_xlim(cx - hw, cx + hw); ax.set_ylim(cy - hh, cy + hh)
     rel_axes(ax, ((fp[0] + fp[1]) / 2, (fp[2] + fp[3]) / 2))
-    ax.set_title(f"{wip.dev}: overview (yellow = spectra, cyan = maps)")
+    ax.set_title(f"{wip.dev}: overview (" + ("yellow = spectra, " if inv["singles"] else "") + "cyan = maps)")
     pdf.savefig(fig)
     fig.savefig(os.path.join(outdir, f"{wip.name}_overview.png"), dpi=170)
     plt.close(fig)
@@ -1554,7 +1554,8 @@ def title_page(pdf, work, args):
     pdf.section = "Summary"
     fig = plt.figure(figsize=A4)
     fig.text(0.08, 0.93, REPORT["title"], fontsize=19, weight="bold")
-    days = sorted({w["inv"]["singles"][0]["obj"].time[:10] for w in work if w["inv"]["singles"]})
+    days = sorted({o.time[:10] for w in work for o in [p["obj"] for p in w["inv"]["singles"]] + w["inv"]["scans"]
+                   if getattr(o, "time", "")}, key=lambda d: d[6:] + d[3:5] + d[:2])
     who = "  |  ".join(x for x in (REPORT["authors"], REPORT["affiliation"]) if x)
     if who:
         fig.text(0.08, 0.897, who, fontsize=11)
@@ -1708,15 +1709,18 @@ def equations_pages(pdf, work):
 
 def device_intro_page(pdf, W):
     wip, inv = W["wip"], W["inv"]
-    lines = [f"File: {wip.name}.wip  |  {len(inv['singles'])} spectra, {len(inv['scans'])} maps", "## Results"]
+    ns, nm_ = len(inv["singles"]), len(inv["scans"])
+    lines = [f"File: {wip.name}.wip  |  {ns} spectr{'um' if ns == 1 else 'a'}, {nm_} map{'' if nm_ == 1 else 's'}",
+             "## Results"]
     lines += ["- " + t for t in device_key_results(W)]
-    lines += ["## Spectra",
-              f"   {'ID':<4} {'name':<34} {'Raman':<14} {'optical':<9} {'image'}"]
-    for i, (p, (_, o)) in enumerate(zip(inv["singles"], W["pre"]), 1):
-        lay = o["layer_hint"] + (" (twisted)" if o.get("twisted") else "")
-        im = p["image"].caption if p["image"] is not None else "-"
-        nm = p["label"].split(" (")[0] if p["label"].startswith("Spectrum") and "(" in p["label"] else p["label"]
-        lines.append(f"   {f'S{i:02d}':<4} {nm[:34]:<34} {lay:<14} {o.get('opt_layers', '-'):<9} {im[:24]}")
+    if ns:
+        lines += ["## Spectra",
+                  f"   {'ID':<4} {'name':<34} {'Raman':<14} {'optical':<9} {'image'}"]
+        for i, (p, (_, o)) in enumerate(zip(inv["singles"], W["pre"]), 1):
+            lay = o["layer_hint"] + (" (twisted)" if o.get("twisted") else "")
+            im = p["image"].caption if p["image"] is not None else "-"
+            nm = p["label"].split(" (")[0] if p["label"].startswith("Spectrum") and "(" in p["label"] else p["label"]
+            lines.append(f"   {f'S{i:02d}':<4} {nm[:34]:<34} {lay:<14} {o.get('opt_layers', '-'):<9} {im[:24]}")
     lines += ["## Maps"]
     for sc in inv["scans"]:
         sx, sy = wip.size(sc); f = wip.footprint(sc)

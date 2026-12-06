@@ -1,0 +1,18 @@
+[server]
+maxUploadSize = 1024
+maxMessageSize = 1024
+enableXsrfProtection = false
+enableCORS = false
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#2b8cd6"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef4fa"
+textColor = "#061f3d"
+
+[client]
+toolbarMode = "viewer"

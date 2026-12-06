@@ -1786,7 +1786,8 @@ def comparison_pages(pdf, work, outdir):
         col = SAMPLE_COLORS[k % len(SAMPLE_COLORS)]
         groups.append((W["wip"].dev, col, d))
         e, n = d["strain_%"].to_numpy(float), d["hole_density_cm-2"].to_numpy(float) / 1e13
-        rows.append([W["wip"].dev, ", ".join(f"{sc.seq:03d}" for sc, _, _ in W["scans"]), f"{len(d)}",
+        import textwrap as _tw
+        rows.append(["\n".join(_tw.wrap(W["wip"].dev, 13)), ", ".join(f"{sc.seq:03d}" for sc, _, _ in W["scans"]), f"{len(d)}",
                      f"{100 * len(d) / len(dfm):.0f}",
                      f"{d['G_pos_cal'].median():.1f}", f"{d['2D_pos_cal'].median():.1f}",
                      f"{d['2D_FWHM'].median():.1f}", f"{d['I2D/IG'].median():.2f}",
@@ -1818,7 +1819,7 @@ def comparison_pages(pdf, work, outdir):
     hdr = ["sample", "maps", "1L\nspectra", "1L\n(%)", "G\n(cm-1)", "2D\n(cm-1)", "2D FWHM\n(cm-1)", "I2D/IG",
            "strain (%)\nmean +/- std", "holes (1e13 cm-2)\nmean +/- std"]
     t = ax.table(cellText=rows, colLabels=[tex(h) for h in hdr], loc="upper center", cellLoc="center",
-                 colWidths=[0.09, 0.08, 0.07, 0.06, 0.08, 0.08, 0.09, 0.07, 0.17, 0.19])
+                 colWidths=[0.15, 0.06, 0.07, 0.05, 0.08, 0.08, 0.09, 0.07, 0.17, 0.18])
     t.auto_set_font_size(False); t.set_fontsize(7); t.scale(1, 2.2)
     for (i, j), c in t.get_celld().items():
         if i == 0:

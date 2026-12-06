@@ -60,6 +60,8 @@ material = c1.selectbox("Material", ["Graphene"], disabled=True,
 substrate = c2.selectbox("Substrate", ["SiO2/Si"], disabled=True,
                          help="Only graphene transferred to SiO2/Si is supported for now.")
 st.caption("Fixed to graphene on SiO2/Si for now. Other materials and substrates will be added here.")
+st.info("Doping is reported as **hole concentration** (p-type graphene), the usual case for CVD graphene on "
+        "SiO2/Si in air. Electron-doped (n-type) samples are not supported: their doping values would be wrong.")
 
 files = st.file_uploader("WITec files (.wip)", type=["wip"], accept_multiple_files=True,
                          help="One file per device. Files of a few hundred MB are fine.")

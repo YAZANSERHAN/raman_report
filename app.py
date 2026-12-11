@@ -152,7 +152,7 @@ if r:
 
 st.markdown("---")
 st.caption("Lorentzian fits, arPLS background, Si calibration, layer number from the 2D band and optical "
-           "contrast, strain and doping after Lee et al. 2012. No AI is used; the same file always gives "
+           "contrast, strain and doping with the 532 nm reference point of Gebeyehu et al. 2024 (slopes from Lee et al. 2012). No AI is used; the same file always gives "
            "the same report.")
 st.markdown(
     '<p style="font-size:0.85rem;color:#061f3d;margin-top:0.8rem">'

@@ -13,7 +13,8 @@ What it does
      Si (520), D (~1350), G (~1580, with optional D' ~1620) and 2D (~2690).
      Reports position, FWHM, height, area, SNR and fit errors.
   4. Derived quantities: I2D/IG, ID/IG, Si-calibrated positions, layer hint,
-     strain and hole doping from the G vs 2D correlation (Lee et al. 2012),
+     strain and hole doping from the G vs 2D correlation (reference point for 532 nm from
+     Gebeyehu et al. 2024; slopes and conversion factors from Lee et al. 2012),
      defect metrics La and LD (Cancado et al.).
   5. Outputs: PDF report (overview, per-spectrum pages, heat maps, G-2D plot),
      Excel workbook with every number, and PNG figures.
@@ -68,8 +69,10 @@ CFG = dict(
         "2D": (2600.0, 2800.0, (15.0, 140.0)),
     },
     si_reference=520.7,             # true Si position used for calibration
-    # Strain / doping (Lee et al., Nat. Commun. 3, 1024 (2012))
-    wG0=1581.6, w2D0=2676.9,        # unstrained, undoped reference (see report notes)
+    # Strain / doping. Reference point (no strain, no doping) for 532 nm excitation from
+    # Gebeyehu et al., Adv. Mater. 36, 2404590 (2024): G 1581.6, 2D 2668.9 cm-1 (2D corrected for its
+    # laser dispersion). Slopes and conversion factors from Lee et al., Nat. Commun. 3, 1024 (2012).
+    wG0=1581.6, w2D0=2668.9,
     slope_strain=2.2,               # d(w2D)/d(wG) for strain
     slope_doping=0.7,               # d(w2D)/d(wG) for hole doping
     dwG_dstrain=-69.1,              # cm-1 per % biaxial strain (G band)
@@ -1671,10 +1674,10 @@ def equations_pages(pdf, work):
     fig = plt.figure(figsize=A4)
     h, t, eq = _eq_writer(fig, 0.965)
     h("8. Strain and doping (monolayer only)")
-    t("We use the G vs 2D plot (Lee et al. 2012). The reference point is undoped, unstrained")
-    t("graphene, (1581.6, 2676.9) cm-1. Strain moves a point along slope 2.2, hole doping")
+    t("We use the G vs 2D plot (Lee et al. 2012). The reference point is undoped, unstrained graphene")
+    t("at 532 nm, (1581.6, 2668.9) cm-1 (Gebeyehu et al. 2024). Strain moves a point along slope 2.2, hole doping")
     t("along slope 0.7. Each point is split into the two steps a (strain) and b (doping):")
-    eq(r"$\Delta_G = \omega_G - 1581.6, \qquad \Delta_{2D} = \omega_{2D} - 2676.9$")
+    eq(r"$\Delta_G = \omega_G - 1581.6, \qquad \Delta_{2D} = \omega_{2D} - 2668.9$")
     eq(r"$\Delta_G = a + b, \qquad \Delta_{2D} = 2.2\,a + 0.7\,b$")
     eq(r"$a = \dfrac{\Delta_{2D} - 0.7\,\Delta_G}{1.5}, \qquad b = \Delta_G - a$", dy=0.05)
     eq(r"$\varepsilon\,[\%] = \dfrac{a}{-69.1}, \qquad n\,[\mathrm{cm^{-2}}] = \dfrac{b}{1.04 \times 10^{-12}}$", dy=0.055)
@@ -1835,6 +1838,8 @@ def comparison_pages(pdf, work, outdir):
 # ============================================================================
 def refresh_hints(df, M):
     """re-apply the current layer rules and strain/doping validity to cached fit tables"""
+    e_, n_, a_, b_ = strain_doping(df["G_pos_cal"].to_numpy(float), df["2D_pos_cal"].to_numpy(float))
+    df["strain_%_raw"], df["hole_density_raw_cm-2"], df["dG_strain"], df["dG_doping"] = e_, n_, a_, b_
     hints, eps, nn = [], [], []
     for _, r in df.iterrows():
         cal = r["Si_cal_offset"] if np.isfinite(r["Si_cal_offset"]) else 0.0
@@ -2037,6 +2042,8 @@ def run_report(files, out, title=None, authors="", affiliation="", device_names=
                 ok_opt = dfm["opt_layers"].eq("1L") if "opt_layers" in dfm else True
                 mono = has & ok_opt
                 dfm["layer_hint"] = np.where(mono, "1L", np.where(has, "excluded", "no graphene"))
+                e_, n_, a_, b_ = strain_doping(dfm["G_pos_cal"].to_numpy(float), dfm["2D_pos_cal"].to_numpy(float))
+                dfm["strain_%_raw"], dfm["hole_density_raw_cm-2"], dfm["dG_strain"], dfm["dG_doping"] = e_, n_, a_, b_
                 dfm["strain_%"] = np.where(mono, dfm["strain_%_raw"], np.nan)
                 dfm["hole_density_cm-2"] = np.where(mono, dfm["hole_density_raw_cm-2"], np.nan)
                 sy_, sx_ = M["layer_hint"].shape
@@ -2128,11 +2135,12 @@ def run_report(files, out, title=None, authors="", affiliation="", device_names=
 
 
 METHODS_TEXT = [
-    "1. Lee J. E. et al., Nat. Commun. 3, 1024 (2012). Strain and doping from G and 2D.",
-    "2. Das A. et al., Nat. Nanotechnol. 3, 210 (2008). Raman of gated graphene.",
-    "3. Pisana S. et al., Nat. Mater. 6, 198 (2007). Doping and the G band.",
-    "4. Ferrari A. C. et al., Phys. Rev. Lett. 97, 187401 (2006). Raman and layer number.",
-    "5. Baek S.-J. et al., Analyst 140, 250 (2015). arPLS background.",
+    "1. Gebeyehu Z. M. et al., Adv. Mater. 36, 2404590 (2024). Reference point at 532 nm (1581.6, 2668.9 cm-1).",
+    "2. Lee J. E. et al., Nat. Commun. 3, 1024 (2012). Strain and doping slopes and conversion factors.",
+    "3. Das A. et al., Nat. Nanotechnol. 3, 210 (2008). Raman of gated graphene.",
+    "4. Pisana S. et al., Nat. Mater. 6, 198 (2007). Doping and the G band.",
+    "5. Ferrari A. C. et al., Phys. Rev. Lett. 97, 187401 (2006). Raman and layer number.",
+    "6. Baek S.-J. et al., Analyst 140, 250 (2015). arPLS background.",
 ]
 
 if __name__ == "__main__":
